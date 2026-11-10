@@ -33,14 +33,14 @@
 #include <iostream>
 #include <string>
 #include <filesystem>
-#include <common/common/IFileStream.h>
+#include <common/IFileStream.h>
 #include <shlobj.h>
 #include <cstdio>
 #include <sstream>
 #include <locale>
 #include <codecvt>
 
-#include <skse64_common/Utilities.h>
+#include <skse64/skse64_common/Utilities.h>
 
 #include <common/ICriticalSection.h>
 

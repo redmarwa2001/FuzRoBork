@@ -1,20 +1,22 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.4.33103.184
+# Visual Studio Version 18
+VisualStudioVersion = 18.11.12328.437
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FuzRoBork", "FuzRoBork.vcxproj", "{FC9A1EE6-D9DB-47F6-B0ED-8867439C43CE}"
 	ProjectSection(ProjectDependencies) = postProject
-		{472E19AB-DEF0-42DF-819B-18722E8DC822} = {472E19AB-DEF0-42DF-819B-18722E8DC822}
+		{5902975D-C931-4741-A304-07B8331DAD74} = {5902975D-C931-4741-A304-07B8331DAD74}
 		{5FD1C08D-DB80-480C-A1C6-F0920005CD13} = {5FD1C08D-DB80-480C-A1C6-F0920005CD13}
 		{7028B79C-06E3-4D9A-B38C-1DC3680B1BDB} = {7028B79C-06E3-4D9A-B38C-1DC3680B1BDB}
 	EndProjectSection
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "common_vc14", "..\common\common\common_vc14.vcxproj", "{472E19AB-DEF0-42DF-819B-18722E8DC822}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Depends", "Depends", "{A71745EB-3345-484C-912F-25676F73887C}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "skse64_common", "..\skse64\skse64_common\skse64_common.vcxproj", "{5FD1C08D-DB80-480C-A1C6-F0920005CD13}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "skse64", "..\skse64\skse64\skse64.vcxproj", "{7028B79C-06E3-4D9A-B38C-1DC3680B1BDB}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "common_vc14", "..\common\common\common_vc14.vcxproj", "{5902975D-C931-4741-A304-07B8331DAD74}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -26,10 +28,6 @@ Global
 		{FC9A1EE6-D9DB-47F6-B0ED-8867439C43CE}.Debug|x64.Build.0 = Debug|x64
 		{FC9A1EE6-D9DB-47F6-B0ED-8867439C43CE}.Release|x64.ActiveCfg = Release|x64
 		{FC9A1EE6-D9DB-47F6-B0ED-8867439C43CE}.Release|x64.Build.0 = Release|x64
-		{472E19AB-DEF0-42DF-819B-18722E8DC822}.Debug|x64.ActiveCfg = Debug|x64
-		{472E19AB-DEF0-42DF-819B-18722E8DC822}.Debug|x64.Build.0 = Debug|x64
-		{472E19AB-DEF0-42DF-819B-18722E8DC822}.Release|x64.ActiveCfg = Release|x64
-		{472E19AB-DEF0-42DF-819B-18722E8DC822}.Release|x64.Build.0 = Release|x64
 		{5FD1C08D-DB80-480C-A1C6-F0920005CD13}.Debug|x64.ActiveCfg = Debug|x64
 		{5FD1C08D-DB80-480C-A1C6-F0920005CD13}.Debug|x64.Build.0 = Debug|x64
 		{5FD1C08D-DB80-480C-A1C6-F0920005CD13}.Release|x64.ActiveCfg = Release|x64
@@ -38,9 +36,18 @@ Global
 		{7028B79C-06E3-4D9A-B38C-1DC3680B1BDB}.Debug|x64.Build.0 = Debug|x64
 		{7028B79C-06E3-4D9A-B38C-1DC3680B1BDB}.Release|x64.ActiveCfg = Release|x64
 		{7028B79C-06E3-4D9A-B38C-1DC3680B1BDB}.Release|x64.Build.0 = Release|x64
+		{5902975D-C931-4741-A304-07B8331DAD74}.Debug|x64.ActiveCfg = Debug|x64
+		{5902975D-C931-4741-A304-07B8331DAD74}.Debug|x64.Build.0 = Debug|x64
+		{5902975D-C931-4741-A304-07B8331DAD74}.Release|x64.ActiveCfg = Release|x64
+		{5902975D-C931-4741-A304-07B8331DAD74}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{5FD1C08D-DB80-480C-A1C6-F0920005CD13} = {A71745EB-3345-484C-912F-25676F73887C}
+		{7028B79C-06E3-4D9A-B38C-1DC3680B1BDB} = {A71745EB-3345-484C-912F-25676F73887C}
+		{5902975D-C931-4741-A304-07B8331DAD74} = {A71745EB-3345-484C-912F-25676F73887C}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {9C08BCB2-F8B1-4DD1-91EC-D9423D17849A}

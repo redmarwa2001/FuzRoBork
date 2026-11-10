@@ -46,12 +46,12 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LinkIncremental>true</LinkIncremental>
-    <IncludePath>..\rapidjson\include;..\skse64;..\skse64\skse64;..\skse64\skse64_common;..\common;$(IncludePath)</IncludePath>
+    <IncludePath>..\rapidjson\include;..\skse64;..\skse64\skse64;..\skse64\skse64_common;..\common;..\common\common;$(IncludePath)</IncludePath>
     <TargetName>FuzRoBork</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <IncludePath>..\skse64;..\skse64\skse64;..\skse64\skse64_common;..\common;$(IncludePath)</IncludePath>
+    <IncludePath>..\rapidjson\include;..\skse64;..\skse64\skse64;..\skse64\skse64_common;..\common;$(IncludePath)</IncludePath>
     <TargetName>FuzRoBork</TargetName>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
