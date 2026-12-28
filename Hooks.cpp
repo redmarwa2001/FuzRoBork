@@ -277,9 +277,14 @@ bool InstallHooks()
 
 				push(rcx);
 				push(rdx);		// asset path
+				// Reserve the mandatory 32-byte Windows x64 shadow space before
+				// calling the C++ hook. Without it, the callee may overwrite the
+				// caller's stack frame and corrupt subsequent stream arguments.
+				sub(rsp, 0x20);
 				mov(rcx, rbx);	// cached response
 				mov(rax, (uintptr_t)SneakAtackVoicePath);
 				call(rax);
+				add(rsp, 0x20);
 				pop(rdx);
 				pop(rcx);
 				jmp(ptr[rip + RetnLabel]);
