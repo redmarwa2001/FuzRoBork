@@ -57,11 +57,11 @@ jobs:
           </Project>
           '@ | Set-Content -Encoding UTF8 "$env:GITHUB_WORKSPACE\FuzRoBork\EnvVars.props"
 
-      - name: Prepare Common headers
+      - name: Prepare Common include layout
         shell: pwsh
         run: |
           $sourceDir = "$env:GITHUB_WORKSPACE\common\common"
-          $targetDir = "$env:GITHUB_WORKSPACE\FuzRoBork\common\common"
+          $targetDir = "$env:GITHUB_WORKSPACE\common\common\common"
           if (-not (Test-Path "$sourceDir\IPrefix.h")) { throw "Expected Common headers not found: $sourceDir" }
           New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
           Copy-Item "$sourceDir\*" $targetDir -Recurse -Force
