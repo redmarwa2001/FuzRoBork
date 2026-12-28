@@ -68,7 +68,8 @@ jobs:
             if (-not (Test-Path $file)) { throw "Required MSVC 14.44.35207 component missing: $file" }
           }
           Write-Host "Pinned compiler: $compiler"
-          & $compiler /Bv
+          Write-Host "MSVC compiler file version: $((Get-Item $compiler).VersionInfo.FileVersion)"
+          Write-Host "MSVC linker file version: $((Get-Item $linker).VersionInfo.FileVersion)"
           Add-Content -Path $env:GITHUB_ENV -Value "ATL_INCLUDE=$atlInclude"
           Add-Content -Path $env:GITHUB_ENV -Value "ATL_LIB=$atlLibDir"
 
