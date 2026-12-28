@@ -6,6 +6,7 @@ on:
     branches: [ master ]
     paths:
       - 'Hooks.cpp'
+      - 'FuzRoBorkInternals.cpp'
       - 'FuzRoBork.sln'
       - 'FuzRoBork.vcxproj'
       - '.github/workflows/build.yml'
