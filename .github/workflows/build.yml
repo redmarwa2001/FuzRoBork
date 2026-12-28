@@ -61,10 +61,11 @@ jobs:
         shell: pwsh
         run: |
           $sourceDir = "$env:GITHUB_WORKSPACE\common\common"
-          $targetDir = "$env:GITHUB_WORKSPACE\common\common\common"
+          $targetDir = "$sourceDir\common"
           if (-not (Test-Path "$sourceDir\IPrefix.h")) { throw "Expected Common headers not found: $sourceDir" }
           New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
-          Copy-Item "$sourceDir\*" $targetDir -Recurse -Force
+          Get-ChildItem $sourceDir -File | Copy-Item -Destination $targetDir -Force
+          Get-ChildItem $sourceDir -Directory | Where-Object { $_.FullName -ne $targetDir } | Copy-Item -Destination $targetDir -Recurse -Force
 
       - name: Build x64 Release
         shell: pwsh
