@@ -57,24 +57,18 @@ jobs:
           </Project>
           '@ | Set-Content -Encoding UTF8 "$env:GITHUB_WORKSPACE\FuzRoBork\EnvVars.props"
 
-      - name: Prepare Common include layout
+      - name: Configure Common include path
         shell: pwsh
         run: |
-          $sourceDir = "$env:GITHUB_WORKSPACE\common\common"
-          $targetDir = "$sourceDir\common"
-          if (-not (Test-Path "$sourceDir\IPrefix.h")) { throw "Expected Common headers not found: $sourceDir" }
-          New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
-          Get-ChildItem $sourceDir -File | Copy-Item -Destination $targetDir -Force
-          Get-ChildItem $sourceDir -Directory | Where-Object { $_.FullName -ne $targetDir } | Copy-Item -Destination $targetDir -Recurse -Force
+          $header = "$env:GITHUB_WORKSPACE\common\common\IPrefix.h"
+          if (-not (Test-Path $header)) { throw "Expected Common header not found: $header" }
 
       - name: Build x64 Release
         shell: pwsh
         working-directory: FuzRoBork
         run: |
-          # The common repository stores headers under common/common/.
-          # Add its checkout root to MSVC header search paths so forced include
-          # "common/IPrefix.h" resolves to common/common/IPrefix.h.
-          $env:INCLUDE = "$env:GITHUB_WORKSPACE\common;$env:GITHUB_WORKSPACE\skse64;$env:GITHUB_WORKSPACE\rapidjson;$env:INCLUDE"
+          # Make the Common checkout root available to every MSVC compile.
+          $env:CL = "/I`"$env:GITHUB_WORKSPACE\common`" $env:CL"
           msbuild FuzRoBork.sln /m /p:Configuration=Release /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0 /verbosity:minimal
 
       - name: Verify plugin binary
