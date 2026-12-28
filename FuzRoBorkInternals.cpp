@@ -277,7 +277,16 @@ void SubtitleHasher::Tick(void)
 
 BSIStream* BSIStream::CreateInstance(const char* FilePath, void* ParentLocation)
 {
+	// Heap_Allocate can fail. Do not call the Skyrim stream constructor
+	// with a null this pointer; callers can safely handle a null result.
 	auto Instance = (BSIStream*)Heap_Allocate(0x20);		// standard bucket
+	if (!Instance)
+	{
+		_MESSAGE("BSIStream::CreateInstance: Heap_Allocate failed for %s",
+			FilePath ? FilePath : "(null)");
+		return nullptr;
+	}
+
 	return CALL_MEMBER_FN(Instance, Ctor)(FilePath, ParentLocation);
 }
 
