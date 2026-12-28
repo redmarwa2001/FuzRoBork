@@ -52,12 +52,14 @@ jobs:
           if (-not (Test-Path $setup)) { throw "Visual Studio setup.exe was not found." }
           $vsPath = & $vswhere -latest -products '*' -property installationPath
           if (-not $vsPath) { throw "Visual Studio installation was not found." }
-          # setup.exe is the installed-product modifier; --wait is bootstrapper-only.
           & $setup modify --installPath "$vsPath" --add Microsoft.VisualStudio.Component.VC.ATL --quiet --norestart
           if ($LASTEXITCODE -ne 0) { throw "ATL installation failed with exit code $LASTEXITCODE." }
-          if (-not (Get-ChildItem "$vsPath\VC\Tools\MSVC" -Filter atlbase.h -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1)) {
-            throw "ATL installation completed but atlbase.h is still missing."
-          }
+          $atlHeader = Get-ChildItem "$vsPath\VC\Tools\MSVC" -Filter atlbase.h -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $atlHeader) { throw "ATL installation completed but atlbase.h is still missing." }
+          $atlInclude = $atlHeader.DirectoryName
+          Write-Host "ATL headers found at: $atlInclude"
+          # Make the installed ATL headers visible to the v142 compiler.
+          Add-Content -Path $env:GITHUB_ENV -Value "ATL_INCLUDE=$atlInclude"
 
       - name: Create local build properties
         shell: pwsh
@@ -83,8 +85,8 @@ jobs:
         shell: pwsh
         working-directory: FuzRoBork
         run: |
-          # Make the Common checkout root available to every MSVC compile.
-          $env:CL = "/I`"$env:GITHUB_WORKSPACE\common`" $env:CL"
+          $env:CL = "/I`"$env:GITHUB_WORKSPACE\common`" /I`"$env:ATL_INCLUDE`" $env:CL"
+          Write-Host "Using Common headers and ATL headers: $env:ATL_INCLUDE"
           msbuild FuzRoBork.sln /m /p:Configuration=Release /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0 /verbosity:minimal
 
       - name: Verify plugin binary
