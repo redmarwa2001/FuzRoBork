@@ -60,7 +60,12 @@ jobs:
       - name: Build x64 Release
         shell: pwsh
         working-directory: FuzRoBork
-        run: msbuild FuzRoBork.sln /m /p:Configuration=Release /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0 /verbosity:minimal
+        run: |
+          # The common repository stores headers under common/common/.
+          # Add its checkout root to MSVC header search paths so forced include
+          # "common/IPrefix.h" resolves to common/common/IPrefix.h.
+          $env:INCLUDE = "$env:GITHUB_WORKSPACE\common;$env:GITHUB_WORKSPACE\skse64;$env:GITHUB_WORKSPACE\rapidjson;$env:INCLUDE"
+          msbuild FuzRoBork.sln /m /p:Configuration=Release /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0 /verbosity:minimal
 
       - name: Verify plugin binary
         shell: pwsh
