@@ -1,0 +1,77 @@
+name: Build FuzRoBork (Skyrim AE 1.7.104)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master ]
+    paths:
+      - 'Hooks.cpp'
+      - 'FuzRoBork.vcxproj'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout FuzRoBork
+        uses: actions/checkout@v4
+        with:
+          path: FuzRoBork
+
+      - name: Checkout SKSE source dependency
+        uses: actions/checkout@v4
+        with:
+          repository: ianpatt/skse64
+          path: skse64
+
+      - name: Checkout Common source dependency
+        uses: actions/checkout@v4
+        with:
+          repository: ianpatt/common
+          path: common
+
+      - name: Checkout RapidJSON headers
+        uses: actions/checkout@v4
+        with:
+          repository: Tencent/rapidjson
+          path: rapidjson
+
+      - name: Configure MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Create local build properties
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\dist" | Out-Null
+          @'
+          <?xml version="1.0" encoding="utf-8"?>
+          <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+            <PropertyGroup>
+              <PluginPath>$(SolutionDir)..\dist\</PluginPath>
+              <PluginPath2>$(SolutionDir)..\dist\</PluginPath2>
+            </PropertyGroup>
+          </Project>
+          '@ | Set-Content -Encoding UTF8 "$env:GITHUB_WORKSPACE\FuzRoBork\EnvVars.props"
+
+      - name: Build x64 Release
+        shell: pwsh
+        working-directory: FuzRoBork
+        run: msbuild FuzRoBork.sln /m /p:Configuration=Release /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0 /verbosity:minimal
+
+      - name: Verify plugin binary
+        shell: pwsh
+        run: |
+          $dll = Get-ChildItem "$env:GITHUB_WORKSPACE\dist" -Filter FuzRoBork.dll -Recurse | Select-Object -First 1
+          if (-not $dll) { throw "FuzRoBork.dll was not produced." }
+          Get-FileHash $dll.FullName -Algorithm SHA256 | Format-List
+          Copy-Item $dll.FullName "$env:GITHUB_WORKSPACE\FuzRoBork-3.3.0-Skyrim-1.7.104.dll"
+
+      - name: Upload DLL artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FuzRoBork-3.3.0-Skyrim-AE-1.7.104
+          path: FuzRoBork-3.3.0-Skyrim-1.7.104.dll
+          if-no-files-found: error
