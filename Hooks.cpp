@@ -35,12 +35,21 @@ namespace hookedAddresses
 
 void SneakAtackVoicePath(CachedResponseData* Data, char* VoicePathBuffer)
 {
+	// This hook runs while Skyrim is preparing dialogue voice assets. During
+	// teardown or unusual dialogue transitions, either input may be unavailable.
+	if (!Data || !VoicePathBuffer)
+	{
+		_MESSAGE("SneakAtackVoicePath: null input; skipping voice-path processing");
+		return;
+	}
+
 	_MESSAGE("Sneak attack voice path %s", VoicePathBuffer);
 
-	// overwritten code
+	// Preserve the original instruction before doing any optional processing.
 	CALL_MEMBER_FN(&Data->voiceFilePath, Set)(VoicePathBuffer);
 
-	if (strlen(VoicePathBuffer) < 17)
+	const size_t VoicePathLength = strlen(VoicePathBuffer);
+	if (VoicePathLength < 17 || VoicePathLength >= 0x104)
 		return;
 
 
@@ -60,6 +69,15 @@ void SneakAtackVoicePath(CachedResponseData* Data, char* VoicePathBuffer)
 	BSIStream* FUZStream = BSIStream::CreateInstance(FUZPath.c_str());
 	BSIStream* XWMStream = BSIStream::CreateInstance(XWMPath.c_str());
 
+	// A failed stream allocation/constructor must not be dereferenced.
+	if (!WAVStream || !FUZStream || !XWMStream)
+	{
+		_MESSAGE("Voice stream creation failed; skipping optional asset substitution");
+		if (WAVStream) WAVStream->Dtor();
+		if (FUZStream) FUZStream->Dtor();
+		if (XWMStream) XWMStream->Dtor();
+		return;
+	}
 
 //	_MESSAGE("Expected: %s", VoicePathBuffer);
 //	gLog.Indent();
@@ -114,9 +132,9 @@ void SneakAtackVoicePath(CachedResponseData* Data, char* VoicePathBuffer)
 	}
 	//_MESSAGE("6");
 
-	WAVStream->Dtor();
-	FUZStream->Dtor();
-	XWMStream->Dtor();
+	if (WAVStream) WAVStream->Dtor();
+	if (FUZStream) FUZStream->Dtor();
+	if (XWMStream) XWMStream->Dtor();
 }
 
 bool ShouldForceSubs(NPCChatterData* ChatterData, UInt32 ForceRegardless, const char* Subtitle)
@@ -177,6 +195,9 @@ bool ShouldForceSubs2(NPCChatterData* ChatterData, UInt32 ForceRegardless, const
 bool ShouldForceSubs3(NPCChatterData* ChatterData, UInt32 ForceRegardless, const char* Subtitle)
 {
 	_MESSAGE("ShouldForceSubs3");
+	if (!ChatterData || !g_invalidRefHandle)
+		return ShouldForceSubs(ChatterData, ForceRegardless, Subtitle);
+
 	if (ChatterData->speaker != (*g_invalidRefHandle) && ChatterData->speaker != 0) {
 		NiPointer<TESObjectREFR> refr;
 		LookupREFRByHandle(ChatterData->speaker, refr);
@@ -205,11 +226,16 @@ bool ShouldForceSubs3(NPCChatterData* ChatterData, UInt32 ForceRegardless, const
 			_MESSAGE("Voiceless NPC speech %s", Subtitle);
 			
 			if (!refr || !refr->baseForm) {
-				_MESSAGE("Couldn't get speaker, aborting");
+				_MESSAGE("Couldn't get speaker; falling back to normal subtitle handling");
+				return ShouldForceSubs(ChatterData, ForceRegardless, Subtitle);
 			}
 
 			TESNPC* npc = DYNAMIC_CAST(refr->baseForm, TESForm, TESNPC);
-			
+			if (!npc) {
+				_MESSAGE("Speaker base form is not an NPC; falling back to normal subtitle handling");
+				return ShouldForceSubs(ChatterData, ForceRegardless, Subtitle);
+			}
+
 			_MESSAGE("Speaker: %s (%s)", npc->fullName.GetName(), CALL_MEMBER_FN(npc, GetSex)() == 0 ? "male" : "female");
 
 			FuzRoBorkNamespace::AddSpeechToQueue(npc, Subtitle);
