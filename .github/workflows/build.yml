@@ -58,7 +58,7 @@ jobs:
           if (-not $atlHeader) { throw "ATL installation completed but atlbase.h is still missing." }
           $atlInclude = $atlHeader.DirectoryName
           Write-Host "ATL headers found at: $atlInclude"
-          $atlLib = Get-ChildItem "$vsPath\\VC" -Filter atls.lib -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.DirectoryName -match '[\\/]atlmfc[\\/]lib[\\/]x64 | Select-Object -First 1
+          $atlLib = Get-ChildItem "$vsPath\\VC" -Filter atls.lib -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.DirectoryName -like '*\atlmfc\lib\x64' } | Select-Object -First 1
           if (-not $atlLib) {
             Write-Host "ATL library candidates:"
             Get-ChildItem "$vsPath\\VC" -Filter atls.lib -Recurse -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.FullName }
