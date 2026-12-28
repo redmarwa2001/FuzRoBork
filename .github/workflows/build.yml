@@ -46,22 +46,22 @@ jobs:
       - name: Install Visual C++ ATL component
         shell: pwsh
         run: |
-          $vswhere = "${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\Installer\\vswhere.exe"
-          $setup = "${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\Installer\\setup.exe"
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $setup = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe"
           if (-not (Test-Path $vswhere)) { throw "vswhere.exe was not found." }
           if (-not (Test-Path $setup)) { throw "Visual Studio setup.exe was not found." }
           $vsPath = & $vswhere -latest -products '*' -property installationPath
           if (-not $vsPath) { throw "Visual Studio installation was not found." }
           & $setup modify --installPath "$vsPath" --add Microsoft.VisualStudio.Component.VC.ATL --quiet --norestart
           if ($LASTEXITCODE -ne 0) { throw "ATL installation failed with exit code $LASTEXITCODE." }
-          $atlHeader = Get-ChildItem "$vsPath\\VC\\Tools\\MSVC" -Filter atlbase.h -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          $atlHeader = Get-ChildItem "$vsPath\VC\Tools\MSVC" -Filter atlbase.h -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $atlHeader) { throw "ATL installation completed but atlbase.h is still missing." }
           $atlInclude = $atlHeader.DirectoryName
           Write-Host "ATL headers found at: $atlInclude"
-          $atlLib = Get-ChildItem "$vsPath\\VC" -Filter atls.lib -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.DirectoryName -like '*\atlmfc\lib\x64' } | Select-Object -First 1
+          $atlLib = Get-ChildItem "$vsPath\VC" -Filter atls.lib -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.DirectoryName -like '*\atlmfc\lib\x64' } | Select-Object -First 1
           if (-not $atlLib) {
             Write-Host "ATL library candidates:"
-            Get-ChildItem "$vsPath\\VC" -Filter atls.lib -Recurse -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.FullName }
+            Get-ChildItem "$vsPath\VC" -Filter atls.lib -Recurse -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.FullName }
             throw "ATL x64 library atls.lib was not found under the VC installation."
           }
           $atlLibDir = $atlLib.DirectoryName
@@ -72,30 +72,30 @@ jobs:
       - name: Create local build properties
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\\dist" | Out-Null
+          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\dist" | Out-Null
           @'
           <?xml version="1.0" encoding="utf-8"?>
           <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
             <PropertyGroup>
-              <PluginPath>$(SolutionDir)..\\dist\\</PluginPath>
-              <PluginPath2>$(SolutionDir)..\\dist\\</PluginPath2>
+              <PluginPath>$(SolutionDir)..\dist\</PluginPath>
+              <PluginPath2>$(SolutionDir)..\dist\</PluginPath2>
             </PropertyGroup>
           </Project>
-          '@ | Set-Content -Encoding UTF8 "$env:GITHUB_WORKSPACE\\FuzRoBork\\EnvVars.props"
+          '@ | Set-Content -Encoding UTF8 "$env:GITHUB_WORKSPACE\FuzRoBork\EnvVars.props"
 
       - name: Configure Common include path
         shell: pwsh
         run: |
-          $header = "$env:GITHUB_WORKSPACE\\common\\common\\IPrefix.h"
+          $header = "$env:GITHUB_WORKSPACE\common\common\IPrefix.h"
           if (-not (Test-Path $header)) { throw "Expected Common header not found: $header" }
 
       - name: Build x64 Release
         shell: pwsh
         working-directory: FuzRoBork
         run: |
-          $env:CL = "/I`"$env:GITHUB_WORKSPACE\\common`" /I`"$env:ATL_INCLUDE`" $env:CL"
+          $env:CL = "/I`"$env:GITHUB_WORKSPACE\common`" /I`"$env:ATL_INCLUDE`" $env:CL"
           $env:LIB = "$env:ATL_LIB;$env:LIB"
-          Write-Host "Using Common headers: $env:GITHUB_WORKSPACE\\common"
+          Write-Host "Using Common headers: $env:GITHUB_WORKSPACE\common"
           Write-Host "Using ATL headers: $env:ATL_INCLUDE"
           Write-Host "Using ATL x64 libraries: $env:ATL_LIB"
           msbuild FuzRoBork.sln /m /p:Configuration=Release /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0 /verbosity:minimal
@@ -103,66 +103,10 @@ jobs:
       - name: Verify plugin binary
         shell: pwsh
         run: |
-          $dll = Get-ChildItem "$env:GITHUB_WORKSPACE\\dist" -Filter FuzRoBork.dll -Recurse | Select-Object -First 1
+          $dll = Get-ChildItem "$env:GITHUB_WORKSPACE\dist" -Filter FuzRoBork.dll -Recurse | Select-Object -First 1
           if (-not $dll) { throw "FuzRoBork.dll was not produced." }
           Get-FileHash $dll.FullName -Algorithm SHA256 | Format-List
-          Copy-Item $dll.FullName "$env:GITHUB_WORKSPACE\\FuzRoBork-3.3.0-Skyrim-1.7.104.dll"
-
-      - name: Upload DLL artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: FuzRoBork-3.3.0-Skyrim-AE-1.7.104-Release
-          path: FuzRoBork-3.3.0-Skyrim-1.7.104.dll
-          if-no-files-found: error
- } | Select-Object -First 1
-          if (-not $atlLib) {
-            Write-Host "ATL library candidates:"
-            Get-ChildItem "$vsPath\\VC" -Filter atls.lib -Recurse -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.FullName }
-            throw "ATL x64 library atls.lib was not found under the VC installation."
-          }
-          $atlLibDir = $atlLib.DirectoryName
-          Write-Host "ATL x64 library found at: $($atlLib.FullName)"
-          Add-Content -Path $env:GITHUB_ENV -Value "ATL_INCLUDE=$atlInclude"
-          Add-Content -Path $env:GITHUB_ENV -Value "ATL_LIB=$atlLibDir"
-
-      - name: Create local build properties
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\\dist" | Out-Null
-          @'
-          <?xml version="1.0" encoding="utf-8"?>
-          <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-            <PropertyGroup>
-              <PluginPath>$(SolutionDir)..\\dist\\</PluginPath>
-              <PluginPath2>$(SolutionDir)..\\dist\\</PluginPath2>
-            </PropertyGroup>
-          </Project>
-          '@ | Set-Content -Encoding UTF8 "$env:GITHUB_WORKSPACE\\FuzRoBork\\EnvVars.props"
-
-      - name: Configure Common include path
-        shell: pwsh
-        run: |
-          $header = "$env:GITHUB_WORKSPACE\\common\\common\\IPrefix.h"
-          if (-not (Test-Path $header)) { throw "Expected Common header not found: $header" }
-
-      - name: Build x64 Release
-        shell: pwsh
-        working-directory: FuzRoBork
-        run: |
-          $env:CL = "/I`"$env:GITHUB_WORKSPACE\\common`" /I`"$env:ATL_INCLUDE`" $env:CL"
-          $env:LIB = "$env:ATL_LIB;$env:LIB"
-          Write-Host "Using Common headers: $env:GITHUB_WORKSPACE\\common"
-          Write-Host "Using ATL headers: $env:ATL_INCLUDE"
-          Write-Host "Using ATL x64 libraries: $env:ATL_LIB"
-          msbuild FuzRoBork.sln /m /p:Configuration=Release /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0 /verbosity:minimal
-
-      - name: Verify plugin binary
-        shell: pwsh
-        run: |
-          $dll = Get-ChildItem "$env:GITHUB_WORKSPACE\\dist" -Filter FuzRoBork.dll -Recurse | Select-Object -First 1
-          if (-not $dll) { throw "FuzRoBork.dll was not produced." }
-          Get-FileHash $dll.FullName -Algorithm SHA256 | Format-List
-          Copy-Item $dll.FullName "$env:GITHUB_WORKSPACE\\FuzRoBork-3.3.0-Skyrim-1.7.104.dll"
+          Copy-Item $dll.FullName "$env:GITHUB_WORKSPACE\FuzRoBork-3.3.0-Skyrim-1.7.104.dll"
 
       - name: Upload DLL artifact
         uses: actions/upload-artifact@v4
