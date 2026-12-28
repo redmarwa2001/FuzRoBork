@@ -136,17 +136,23 @@ bool ShouldForceSubs(NPCChatterData* ChatterData, UInt32 ForceRegardless, const 
 		TESTopicInfo* CurrentTopicInfo = nullptr;
 		PlayerDialogData* Selection = nullptr;
 
-		if (override::MenuTopicManager::GetSingleton()->selectedResponseNode)
-			Selection = override::MenuTopicManager::GetSingleton()->selectedResponseNode->Head.Data;
-		else
-			Selection = override::MenuTopicManager::GetSingleton()->lastSelectedResponse;
+		// The dialogue manager can be unavailable during menu transitions or shutdown.
+		// Never dereference the singleton until it has been checked.
+		auto* TopicManager = override::MenuTopicManager::GetSingleton();
+		if (TopicManager)
+		{
+			if (TopicManager->selectedResponseNode)
+				Selection = TopicManager->selectedResponseNode->Head.Data;
+			else
+				Selection = TopicManager->lastSelectedResponse;
 
-		if (Selection)
-			CurrentTopicInfo = Selection->parentTopicInfo;
-		else if (override::MenuTopicManager::GetSingleton()->rootTopicInfo)
-			CurrentTopicInfo = override::MenuTopicManager::GetSingleton()->rootTopicInfo;
-		else
-			CurrentTopicInfo = override::MenuTopicManager::GetSingleton()->unk14;
+			if (Selection)
+				CurrentTopicInfo = Selection->parentTopicInfo;
+			else if (TopicManager->rootTopicInfo)
+				CurrentTopicInfo = TopicManager->rootTopicInfo;
+			else
+				CurrentTopicInfo = TopicManager->unk14;
+		}
 
 		if (CurrentTopicInfo)
 		{
