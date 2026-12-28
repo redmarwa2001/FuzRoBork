@@ -43,6 +43,22 @@ jobs:
       - name: Configure MSBuild
         uses: microsoft/setup-msbuild@v2
 
+      - name: Install Visual C++ ATL component
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe"
+          if (-not (Test-Path $vswhere)) { throw "vswhere.exe was not found." }
+          if (-not (Test-Path $installer)) { throw "Visual Studio Installer was not found." }
+          $vsPath = & $vswhere -latest -products '*' -property installationPath
+          if (-not $vsPath) { throw "Visual Studio installation was not found." }
+          $args = @('modify', '--installPath', $vsPath, '--add', 'Microsoft.VisualStudio.Component.VC.ATL', '--quiet', '--wait', '--norestart')
+          $process = Start-Process -FilePath $installer -ArgumentList $args -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "ATL installation failed with exit code $($process.ExitCode)." }
+          if (-not (Get-ChildItem "$vsPath\VC\Tools\MSVC" -Filter atlbase.h -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1)) {
+            throw "ATL installation completed but atlbase.h is still missing."
+          }
+
       - name: Create local build properties
         shell: pwsh
         run: |
