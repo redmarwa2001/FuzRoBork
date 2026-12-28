@@ -57,6 +57,15 @@ jobs:
           </Project>
           '@ | Set-Content -Encoding UTF8 "$env:GITHUB_WORKSPACE\FuzRoBork\EnvVars.props"
 
+      - name: Prepare Common forced-include header
+        shell: pwsh
+        run: |
+          $source = "$env:GITHUB_WORKSPACE\common\common\IPrefix.h"
+          $targetDir = "$env:GITHUB_WORKSPACE\FuzRoBork\common"
+          if (-not (Test-Path $source)) { throw "Expected Common header not found: $source" }
+          New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
+          Copy-Item $source "$targetDir\IPrefix.h" -Force
+
       - name: Build x64 Release
         shell: pwsh
         working-directory: FuzRoBork
