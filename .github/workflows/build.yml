@@ -110,7 +110,6 @@ jobs:
           $dll = Get-ChildItem "$env:GITHUB_WORKSPACE\dist" -Filter FuzRoBork.dll -Recurse | Select-Object -First 1
           if (-not $dll) { throw "FuzRoBork.dll was not produced." }
           Get-FileHash $dll.FullName -Algorithm SHA256 | Format-List
-          & "$env:ProgramFiles\Git\usr\bin\objdump.exe" -p $dll.FullName | Select-String "MajorLinkerVersion|MinorLinkerVersion"
           Copy-Item $dll.FullName "$env:GITHUB_WORKSPACE\FuzRoBork-3.3.0-Skyrim-1.7.104-MSVC144.dll"
 
       - name: Upload DLL artifact
