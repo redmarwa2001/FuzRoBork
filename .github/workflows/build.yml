@@ -58,8 +58,12 @@ jobs:
           if (-not $atlHeader) { throw "ATL installation completed but atlbase.h is still missing." }
           $atlInclude = $atlHeader.DirectoryName
           Write-Host "ATL headers found at: $atlInclude"
-          $atlLib = Get-ChildItem "$vsPath\\VC\\Tools\\MSVC" -Filter atls.lib -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '\\\\atlmfc\\\\lib\\\\x64\\\\' } | Select-Object -First 1
-          if (-not $atlLib) { throw "ATL x64 library atls.lib was not found under the MSVC installation." }
+          $atlLib = Get-ChildItem "$vsPath\\VC" -Filter atls.lib -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '\\\\atlmfc\\\\lib\\\\x64(\\\\|$)' } | Select-Object -First 1
+          if (-not $atlLib) {
+            Write-Host "ATL library candidates:"
+            Get-ChildItem "$vsPath\\VC" -Filter atls.lib -Recurse -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.FullName }
+            throw "ATL x64 library atls.lib was not found under the VC installation."
+          }
           $atlLibDir = $atlLib.DirectoryName
           Write-Host "ATL x64 library found at: $($atlLib.FullName)"
           Add-Content -Path $env:GITHUB_ENV -Value "ATL_INCLUDE=$atlInclude"
