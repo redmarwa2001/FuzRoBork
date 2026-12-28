@@ -58,8 +58,13 @@ jobs:
           if (-not $atlHeader) { throw "ATL installation completed but atlbase.h is still missing." }
           $atlInclude = $atlHeader.DirectoryName
           Write-Host "ATL headers found at: $atlInclude"
-          # Make the installed ATL headers visible to the v142 compiler.
+          $atlLib = Get-ChildItem "$vsPath\VC\Tools\MSVC" -Filter atls.lib -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '\\atlmfc\\lib\\x64\\' } | Select-Object -First 1
+          if (-not $atlLib) { throw "ATL x64 library atls.lib was not found under the MSVC installation." }
+          $atlLibDir = $atlLib.DirectoryName
+          Write-Host "ATL x64 library found at: $($atlLib.FullName)"
+          # Make both ATL headers and the matching x64 ATL library visible to MSVC/link.exe.
           Add-Content -Path $env:GITHUB_ENV -Value "ATL_INCLUDE=$atlInclude"
+          Add-Content -Path $env:GITHUB_ENV -Value "ATL_LIB=$atlLibDir"
 
       - name: Create local build properties
         shell: pwsh
@@ -86,7 +91,10 @@ jobs:
         working-directory: FuzRoBork
         run: |
           $env:CL = "/I`"$env:GITHUB_WORKSPACE\common`" /I`"$env:ATL_INCLUDE`" $env:CL"
-          Write-Host "Using Common headers and ATL headers: $env:ATL_INCLUDE"
+          $env:LIB = "$env:ATL_LIB;$env:LIB"
+          Write-Host "Using Common headers: $env:GITHUB_WORKSPACE\common"
+          Write-Host "Using ATL headers: $env:ATL_INCLUDE"
+          Write-Host "Using ATL x64 libraries: $env:ATL_LIB"
           msbuild FuzRoBork.sln /m /p:Configuration=Release /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0 /verbosity:minimal
 
       - name: Verify plugin binary
