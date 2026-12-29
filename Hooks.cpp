@@ -65,19 +65,20 @@ void SneakAtackVoicePath(CachedResponseData* Data, char* VoicePathBuffer)
 	XWMPath.append("xwm");
 
 
-	BSIStream* WAVStream = BSIStream::CreateInstance(WAVPath.c_str());
-	BSIStream* FUZStream = BSIStream::CreateInstance(FUZPath.c_str());
-	BSIStream* XWMStream = BSIStream::CreateInstance(XWMPath.c_str());
-
-	// A failed stream allocation/constructor must not be dereferenced.
-	if (!WAVStream || !FUZStream || !XWMStream)
+	// Use SKSE's resource-stream wrapper for asset existence checks.
+	// The custom BSIStream::CreateInstance path enters Skyrim's BSIStream
+	// constructor, which has been observed crashing during save-load dialogue
+	// preparation on AE 1.7.104. Keep the resource-manager lookup (including
+	// archived assets), but avoid that constructor entirely.
+	auto IsVoiceResourceValid = [](const std::string& Path) -> bool
 	{
-		_MESSAGE("Voice stream creation failed; skipping optional asset substitution");
-		if (WAVStream) WAVStream->Dtor();
-		if (FUZStream) FUZStream->Dtor();
-		if (XWMStream) XWMStream->Dtor();
-		return;
-	}
+		BSResourceNiBinaryStream Stream(Path.c_str());
+		return Stream.IsValid();
+	};
+
+	const bool WAVValid = IsVoiceResourceValid(WAVPath);
+	const bool FUZValid = IsVoiceResourceValid(FUZPath);
+	const bool XWMValid = IsVoiceResourceValid(XWMPath);
 
 //	_MESSAGE("Expected: %s", VoicePathBuffer);
 //	gLog.Indent();
@@ -90,7 +91,7 @@ void SneakAtackVoicePath(CachedResponseData* Data, char* VoicePathBuffer)
 
 //	_MESSAGE("valid %d, %d, %d", WAVStream->valid, FUZStream->valid, XWMStream->valid);
 
-	if (WAVStream->valid == 0 && FUZStream->valid == 0 && XWMStream->valid == 0)
+	if (!WAVValid && !FUZValid && !XWMValid)
 	{
 		_MESSAGE("No valid voice file, processing");
 		static const int kWordsPerSecond = kWordsPerSecondSilence.GetData().i;
@@ -132,9 +133,6 @@ void SneakAtackVoicePath(CachedResponseData* Data, char* VoicePathBuffer)
 	}
 	//_MESSAGE("6");
 
-	if (WAVStream) WAVStream->Dtor();
-	if (FUZStream) FUZStream->Dtor();
-	if (XWMStream) XWMStream->Dtor();
 }
 
 bool ShouldForceSubs(NPCChatterData* ChatterData, UInt32 ForceRegardless, const char* Subtitle)
