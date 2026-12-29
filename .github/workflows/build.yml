@@ -3,7 +3,7 @@ name: Build FuzRoBork (Skyrim AE 1.7.104)
 on:
   workflow_dispatch:
   push:
-    branches: [ master ]
+    branches: [ master, fix/voice-resource-stream-ae-1.7.104 ]
     paths:
       - 'Hooks.cpp'
       - 'FuzRoBorkInternals.cpp'
